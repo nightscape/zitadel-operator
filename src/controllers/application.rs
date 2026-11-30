@@ -812,7 +812,6 @@ fn error_policy(_: Arc<Application>, error: &Error, _: Arc<OperatorContext>) -> 
 pub async fn run(context: Arc<OperatorContext>) {
     let apps = Api::<Application>::all(context.k8s.clone());
     let projs = Api::<Project>::all(context.k8s.clone());
-    let secrets = Api::<Secret>::all(context.k8s.clone());
     let controller = Controller::new(apps, Config::default().any_semantic());
     let store = controller.store();
     controller
@@ -820,7 +819,6 @@ pub async fn run(context: Arc<OperatorContext>) {
             metadata_watcher(projs, Config::default()).touched_objects(),
             move |_proj| store.state().into_iter().map(|app| ObjectRef::from_obj(&*app)),
         )
-        .owns(secrets, Config::default())
         .shutdown_on_signal()
         .run(reconcile, error_policy, context)
         .filter_map(|x| async move { std::result::Result::ok(x) })
